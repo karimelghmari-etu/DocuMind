@@ -14,4 +14,10 @@ public interface ProcessingJobRepository extends JpaRepository<ProcessingJob, Lo
     Optional<ProcessingJob> findByDocumentId(Long documentId);
 
     List<ProcessingJob> findByStatus(ProcessingStatus status);
+
+    List<ProcessingJob> findTop10ByStatusOrderByCreatedAtAsc(ProcessingStatus status);
+
+    List<ProcessingJob> findByStatusIn(List<ProcessingStatus> statuses);
+
+    long countByDocumentOwnerId(Long ownerId);
 }

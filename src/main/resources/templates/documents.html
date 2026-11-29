@@ -1,0 +1,185 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Documents | DocuMind</title>
+
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+
+<body>
+
+<div class="dashboard-layout">
+
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="main-area">
+
+        <!-- Navbar -->
+        <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+        <section class="documents-page">
+
+            <!-- Success message -->
+            <div th:if="${successMessage}"
+                 class="success-message"
+                 th:text="${successMessage}">
+            </div>
+
+            <!-- Error message (bad file type, file too large, ...) -->
+            <div th:if="${errorMessage}"
+                 class="error-message"
+                 role="alert"
+                 th:text="${errorMessage}">
+            </div>
+
+            <!-- Filled by documents.js when the browser rejects a file before sending it -->
+            <div id="clientError" class="error-message" role="alert" hidden></div>
+
+            <!-- Page heading -->
+            <div class="documents-heading">
+                <div>
+                    <h1>Documents</h1>
+                    <p>Upload PDF, Word or text files. DocuMind reads them so you can ask questions about them.</p>
+
+                    <div class="page-facts" th:unless="${#lists.isEmpty(documents)}">
+                        <span class="fact">
+                            <strong th:text="${#lists.size(documents.?[status != null and status.name() == 'INDEXED'])}">0</strong> indexed
+                        </span>
+                        <th:block th:with="waiting=${#lists.size(documents.?[status != null and (status.name() == 'PENDING' or status.name() == 'PROCESSING')])}">
+                            <span class="fact" th:if="${waiting > 0}">
+                                <strong th:text="${waiting}">0</strong> processing
+                            </span>
+                        </th:block>
+                        <th:block th:with="failed=${#lists.size(documents.?[status != null and status.name() == 'FAILED'])}">
+                            <span class="fact" th:if="${failed > 0}">
+                                <strong class="danger-text" th:text="${failed}">0</strong> failed
+                            </span>
+                        </th:block>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upload section -->
+            <section class="upload-section">
+
+                <div class="upload-section-header">
+                    <div>
+                        <h2>Upload a document</h2>
+                        <p>It is ready to use once its status says Indexed.</p>
+                    </div>
+                </div>
+
+                <form th:action="@{/documents/upload}"
+                      method="post"
+                      enctype="multipart/form-data"
+                      class="upload-form"
+                      id="uploadForm"
+                      th:attr="data-max-size=${maxFileSize}">
+
+                    <!-- CSRF token -->
+                    <input type="hidden"
+                           th:name="${_csrf.parameterName}"
+                           th:value="${_csrf.token}">
+
+                    <!-- Document title -->
+                    <div class="form-group">
+
+                        <label for="documentTitle">Document title</label>
+
+                        <input type="text"
+                               id="documentTitle"
+                               name="title"
+                               maxlength="255"
+                               placeholder="For example: Machine learning, chapter 3">
+
+                        <small>
+                            Optional. The file name is used if you leave it empty.
+                        </small>
+
+                    </div>
+
+                    <!-- File selection -->
+                    <div class="form-group">
+
+                        <label>Select your file</label>
+
+                        <label for="documentFile" class="file-drop-area">
+
+                            <div class="file-upload-text">
+                                <strong>Choose a file</strong>
+                                <span>PDF, DOCX or TXT</span>
+                            </div>
+
+                            <span class="browse-file-btn">
+                                Browse files
+                            </span>
+
+                        </label>
+
+                        <input type="file"
+                               id="documentFile"
+                               name="file"
+                               accept=".pdf,.txt,.docx"
+                               hidden>
+
+                        <div id="selectedFile" class="selected-file">
+                            <span id="selectedFileName">
+                                No file selected
+                            </span>
+                        </div>
+
+                    </div>
+
+                    <!-- Upload button -->
+                    <div class="upload-form-footer">
+
+                        <span class="upload-hint"
+                              th:text="'Maximum file size: ' + ${maxFileSize}">
+                            Maximum file size: 50MB
+                        </span>
+
+                        <button type="submit" class="upload-btn">Upload</button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+            <!-- Documents as cards -->
+            <section class="workspace-section">
+                <div class="section-heading">
+                    <h2>Your documents</h2>
+                    <span class="document-count"
+                          th:text="${#lists.size(documents)} + (${#lists.size(documents)} == 1 ? ' document' : ' documents')">0 documents</span>
+                </div>
+
+                <div class="doc-grid" th:unless="${#lists.isEmpty(documents)}">
+                    <th:block th:each="document : ${documents}">
+                        <article th:replace="~{fragments/doc-card :: card(${document}, true)}"></article>
+                    </th:block>
+                </div>
+
+                <div class="empty-state panel" th:if="${#lists.isEmpty(documents)}">
+                    <h3>No documents yet</h3>
+                    <p>Upload your first document with the form above.</p>
+                </div>
+            </section>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script th:src="@{/js/documents.js}"></script>
+
+</body>
+</html>

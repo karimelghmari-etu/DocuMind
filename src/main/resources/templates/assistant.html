@@ -1,0 +1,137 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Assistant | DocuMind</title>
+
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<script th:src="@{/js/assistant.js}"></script>
+
+
+<body>
+
+<div class="dashboard-layout">
+
+    <!-- Existing sidebar -->
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="main-area">
+
+        <!-- Existing navbar -->
+        <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+        <section class="assistant-page">
+
+            <!-- Assistant header -->
+            <div class="assistant-heading">
+                <div>
+                    <h1>Assistant</h1>
+                    <p>Answers come from your documents, with numbered sources you can open.</p>
+                </div>
+
+                <button id="newConversationBtn" class="new-chat-btn" type="button">New conversation</button>
+            </div>
+
+            <!-- Main assistant layout -->
+            <div class="assistant-layout">
+
+                <!-- Conversations sidebar -->
+                <aside class="conversations-panel">
+
+                    <div class="conversations-header">
+                        <h2>Conversations</h2>
+                        <span id="conversationCount">0</span>
+                    </div>
+
+                    <div id="conversationsList" class="conversations-list">
+
+                        <!-- Conversations will be loaded with JavaScript -->
+
+                        <div class="conversation-empty">
+                            <p>No conversations yet.</p>
+                        </div>
+
+                    </div>
+
+                </aside>
+
+                <!-- Chat area -->
+                <section class="chat-panel">
+
+                    <!-- What this chat searches. A new chat picks a scope; an existing chat shows its scope,
+                         which can't change (it is saved on the conversation). Filled by assistant.js. -->
+                    <div class="chat-scope-bar">
+                        <label class="scope-picker" id="scopePicker">
+                            <span>Search in</span>
+                            <select id="scopeSelect">
+                                <option value="">All my documents</option>
+                                <option th:each="collection : ${sidebarCollections}"
+                                        th:value="${collection.id}"
+                                        th:text="${collection.name} + ' (' + ${collection.documentCount} + ')'">Collection (2)</option>
+                            </select>
+                        </label>
+                        <p id="chatScope" class="chat-scope" hidden></p>
+                        <a class="link-button" th:href="@{/collections}"
+                           th:if="${#lists.isEmpty(sidebarCollections)}">Create a collection</a>
+                    </div>
+
+                    <!-- Empty state -->
+                    <div id="chatEmptyState" class="chat-empty-state">
+
+                        <h2>Ask about your documents</h2>
+
+                        <p>
+                            Type a question below. Each answer lists the passages it used; click a number to read one.
+                        </p>
+
+                        <div class="chat-suggestions" th:unless="${#lists.isEmpty(suggestions)}">
+                            <button type="button"
+                                    class="suggestion"
+                                    th:each="question : ${suggestions}"
+                                    th:attr="data-question=${question}"
+                                    th:text="${question}">Summarize “Course”</button>
+                        </div>
+
+                    </div>
+
+                    <!-- Messages -->
+                    <div id="messagesContainer" class="messages-container">
+
+                        <!-- Messages will be loaded with JavaScript -->
+
+                    </div>
+
+                    <!-- Message input -->
+                    <form id="chatForm" class="chat-input-area">
+
+                        <!-- Keep the tags on one line: whitespace between them would become the value and hide the placeholder. -->
+                        <textarea id="messageInput" placeholder="Ask something about your documents... (Enter to send, Shift+Enter for a new line)" rows="1" maxlength="2000" required></textarea>
+
+                        <button type="submit" id="sendMessageBtn">
+                            Send
+                        </button>
+
+                    </form>
+
+                    <p class="chat-disclaimer">Answers can be wrong. Check the sources for anything important.</p>
+
+                </section>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>

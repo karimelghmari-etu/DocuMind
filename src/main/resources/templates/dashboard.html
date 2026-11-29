@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard | DocuMind</title>
+
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+
+<body>
+
+<div class="dashboard-layout">
+
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="main-area">
+
+        <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+        <section class="dashboard-content">
+
+            <!-- The hero: the question box, with questions made from the user's own documents. -->
+            <section class="dashboard-hero">
+                <h1 th:text="'Hello, ' + ${username}">Hello</h1>
+                <p>What do you want to know from your documents?</p>
+
+                <form class="ask-row" th:action="@{/assistant}" method="get">
+                    <label for="dashboardAsk" class="visually-hidden">Your question</label>
+                    <input type="text"
+                           id="dashboardAsk"
+                           name="ask"
+                           maxlength="2000"
+                           placeholder="Ask anything about your courses"
+                           required>
+                    <input type="hidden" name="send" value="1">
+                    <button type="submit" class="btn-primary">Ask</button>
+                </form>
+
+                <div class="suggestions" th:unless="${#lists.isEmpty(suggestions)}">
+                    <a class="suggestion"
+                       th:each="question : ${suggestions}"
+                       th:href="@{/assistant(ask=${question},send=1)}"
+                       th:text="${question}">Summarize “Course”</a>
+                </div>
+
+                <p class="hero-bubble" aria-hidden="true">
+                    Every answer points to the passage it used. <span class="citation">1</span>
+                </p>
+            </section>
+
+            <!-- Continue reading: the newest documents as pages, one click to open. -->
+            <section class="workspace-section">
+                <div class="section-heading">
+                    <h2>Continue reading</h2>
+                    <a th:href="@{/documents}" th:text="${#lists.isEmpty(recentDocuments)} ? 'Upload a document' : 'All documents'">All documents</a>
+                </div>
+
+                <div class="doc-grid" th:unless="${#lists.isEmpty(recentDocuments)}">
+                    <th:block th:each="document, row : ${recentDocuments}" th:if="${row.index < 4}">
+                        <article th:replace="~{fragments/doc-card :: card(${document}, false)}"></article>
+                    </th:block>
+                </div>
+
+                <div class="empty-state panel" th:if="${#lists.isEmpty(recentDocuments)}">
+                    <h3>No documents yet</h3>
+                    <p>Upload a PDF, Word or text file. DocuMind reads it and can then answer questions about it.</p>
+                </div>
+            </section>
+
+            <div class="content-grid">
+
+                <section class="content-panel">
+                    <div class="panel-heading">
+                        <h2>Recent activity</h2>
+                        <a th:href="@{/history}" th:unless="${#lists.isEmpty(activity)}">History</a>
+                    </div>
+
+                    <ol class="activity-feed" th:unless="${#lists.isEmpty(activity)}">
+                        <li th:each="item : ${activity}" th:classappend="'activity-' + ${item.kind}">
+                            <span class="activity-icon" aria-hidden="true"></span>
+                            <a th:href="${item.href}" class="activity-text">
+                                <span class="muted" th:text="${item.kind == 'upload'} ? 'Uploaded' : 'Asked'">Uploaded</span>
+                                <strong th:text="${item.text}">Title</strong>
+                            </a>
+                            <time th:text="${item.when}" th:attr="datetime=${item.at}">2 h ago</time>
+                        </li>
+                    </ol>
+
+                    <div th:if="${#lists.isEmpty(activity)}" class="empty-state compact">
+                        <h3>Nothing yet</h3>
+                        <p>Uploads and questions appear here.</p>
+                    </div>
+                </section>
+
+                <section class="content-panel">
+                    <div class="panel-heading">
+                        <h2>Your workspace</h2>
+                    </div>
+
+                    <div class="mini-stats">
+                        <a th:href="@{/documents}"><strong th:text="${stats.totalDocuments}">0</strong><span th:text="${stats.totalDocuments == 1} ? 'document' : 'documents'">documents</span></a>
+                        <a th:href="@{/collections}"><strong th:text="${stats.totalCollections}">0</strong><span th:text="${stats.totalCollections == 1} ? 'collection' : 'collections'">collections</span></a>
+                        <a th:href="@{/history}"><strong th:text="${stats.totalConversations}">0</strong><span th:text="${stats.totalConversations == 1} ? 'conversation' : 'conversations'">conversations</span></a>
+                    </div>
+
+                    <h3 class="panel-subheading" th:unless="${#lists.isEmpty(sidebarCollections)}">Collections</h3>
+                    <ul class="collection-list" th:unless="${#lists.isEmpty(sidebarCollections)}">
+                        <li th:each="collection : ${sidebarCollections}">
+                            <a th:href="@{/collections/{id}(id=${collection.id})}">
+                                <span th:text="${collection.name}">Collection</span>
+                                <span class="muted" th:text="${collection.documentCount} + (${collection.documentCount} == 1 ? ' document' : ' documents')">0 documents</span>
+                            </a>
+                        </li>
+                    </ul>
+                    <a class="link-button" th:href="@{/collections}" th:if="${#lists.isEmpty(sidebarCollections)}">Create a collection</a>
+                </section>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+</body>
+</html>

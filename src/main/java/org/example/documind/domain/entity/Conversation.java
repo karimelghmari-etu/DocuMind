@@ -33,6 +33,10 @@ public class Conversation {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "collection_id")
+    private Collection collection;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();

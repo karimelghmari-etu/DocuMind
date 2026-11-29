@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Search | DocuMind</title>
+
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+
+<body>
+
+<div class="dashboard-layout">
+
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+    <main class="main-area">
+
+        <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+        <section class="documents-page">
+
+            <th:block th:replace="~{fragments/flash :: flash}"></th:block>
+
+            <div class="documents-heading">
+                <div>
+                    <h1>Search</h1>
+                    <p>Finds passages by meaning, not only by exact words: "time off" also finds "vacation".</p>
+                </div>
+            </div>
+
+            <form th:action="@{/search}" method="get" class="search-page-form" role="search">
+                <input type="search"
+                       name="q"
+                       maxlength="500"
+                       th:value="${query}"
+                       placeholder="What are you looking for?"
+                       aria-label="Search your documents"
+                       autofocus>
+                <button type="submit" class="upload-btn">Search</button>
+            </form>
+
+            <!-- Results -->
+            <div th:if="${results != null}">
+
+                <p class="results-summary"
+                   th:if="${!#lists.isEmpty(results)}"
+                   th:text="${#lists.size(results)} + (${#lists.size(results)} == 1 ? ' passage' : ' passages') + ' found for “' + ${query} + '”'">
+                    3 passages found
+                </p>
+
+                <article class="search-result" th:each="result : ${results}">
+                    <header class="search-result-header">
+                        <span class="document-icon" aria-hidden="true"></span>
+                        <a class="result-title" th:href="@{/documents/{id}(id=${result.documentId})}"
+                           th:text="${result.documentTitle}">Document title</a>
+                        <span class="muted" th:text="'Passage ' + ${result.chunkIndex + 1}">Passage 1</span>
+                        <span class="score-badge push-right"
+                              th:text="${#numbers.formatDecimal(result.score * 100, 1, 0)} + '% match'">80% match</span>
+                    </header>
+                    <p class="search-result-content excerpt" th:text="${result.content}">Passage text</p>
+                    <a class="link-button"
+                       th:href="@{/assistant(ask=${query})}">Ask the assistant</a>
+                </article>
+
+                <div class="empty-state-content padded" th:if="${#lists.isEmpty(results)}">
+                    <h3>No relevant passages found</h3>
+                    <p>
+                        Try other words, or check in <a th:href="@{/documents}">Documents</a>
+                        that the file you expect is there and its status says Indexed.
+                    </p>
+                </div>
+            </div>
+
+            <div class="empty-state-content padded" th:if="${results == null and errorMessage == null}">
+                <h3>Search your documents</h3>
+                <p>Type a question or a few words. Tip: press Ctrl+K (⌘K on Mac) on any page to jump to the search box.</p>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script th:src="@{/js/pages.js}"></script>
+
+</body>
+</html>
