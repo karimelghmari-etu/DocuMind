@@ -2,6 +2,8 @@ package org.example.documind.dao;
 
 import org.example.documind.domain.entity.Document;
 import org.example.documind.domain.enums.DocumentStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -22,4 +24,8 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     long countByOwnerId(Long ownerId);
 
     List<Document> findTop5ByOwnerIdOrderByUploadedAtDesc(Long ownerId);
+
+    Page<Document> findByOwnerId(Long ownerId, Pageable pageable);
+
+    long countByOwnerIdAndStatus(Long ownerId, DocumentStatus status);
 }

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request error | DocuMind</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="error-body">
+<!-- Any other 4xx (400 bad id like /documents/abc, 405 wrong method, ...). error/404, 403 and 413 are more specific and win. -->
+<main th:replace="~{fragments/error-page :: page(${status}, 'Something is wrong with this request', 'The address or the form data could not be understood. Check the link and try again.')}"></main>
+</body>
+</html>

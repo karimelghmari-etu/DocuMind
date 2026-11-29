@@ -38,18 +38,28 @@
                         <h2>Conversations</h2>
                         <p>Open one to continue it in the AI Assistant.</p>
                     </div>
-                    <div class="table-heading-tools" th:unless="${#lists.isEmpty(conversations)}">
+                    <!-- GET form: the search is in the address (?q=), so results can be paged, bookmarked and reloaded. -->
+                    <form class="table-heading-tools history-search"
+                          th:action="@{/history}"
+                          method="get"
+                          role="search"
+                          th:if="${conversationsPage.totalElements > 0 or !#strings.isEmpty(q)}">
                         <input type="search"
-                               id="historyFilter"
+                               name="q"
                                class="filter-input"
-                               placeholder="Filter by title…"
-                               aria-label="Filter conversations by title">
+                               th:value="${q}"
+                               maxlength="255"
+                               placeholder="Search by title…"
+                               aria-label="Search conversations by title">
+                        <button type="submit" class="ghost-button">Search</button>
+                        <a class="link-button" th:href="@{/history}" th:unless="${#strings.isEmpty(q)}">Clear</a>
                         <span class="document-count"
-                              id="historyCount"
-                              th:text="${#lists.size(conversations)} + (${#lists.size(conversations)} == 1 ? ' conversation' : ' conversations')">
+                              th:text="${conversationsPage.totalElements}
+                                       + (${conversationsPage.totalElements} == 1 ? ' conversation' : ' conversations')
+                                       + (${#strings.isEmpty(q)} ? '' : ' found')">
                             0 conversations
                         </span>
-                    </div>
+                    </form>
                 </div>
 
                 <div class="table-responsive">
@@ -62,9 +72,7 @@
                         </tr>
                         </thead>
                         <tbody>
-                        <tr th:each="conversation : ${conversations}"
-                            class="history-row"
-                            th:attr="data-title=${#strings.toLowerCase(conversation.title)}">
+                        <tr th:each="conversation : ${conversations}" class="history-row">
                             <td>
                                 <a class="document-name plain-link"
                                    th:href="@{/assistant(conversation=${conversation.id})}">
@@ -92,15 +100,16 @@
                             </td>
                         </tr>
 
-                        <tr id="historyNoMatch" hidden>
+                        <tr th:if="${#lists.isEmpty(conversations) and !#strings.isEmpty(q)}">
                             <td colspan="3" class="empty-documents">
                                 <div class="empty-state-content">
-                                    <h3>No conversation matches this filter</h3>
+                                    <h3>No conversation title contains “<span th:text="${q}">text</span>”</h3>
+                                    <p><a th:href="@{/history}">Show all conversations</a></p>
                                 </div>
                             </td>
                         </tr>
 
-                        <tr th:if="${#lists.isEmpty(conversations)}">
+                        <tr th:if="${#lists.isEmpty(conversations) and #strings.isEmpty(q)}">
                             <td colspan="3" class="empty-documents">
                                 <div class="empty-state-content">
                                     <h3>No conversations yet</h3>
@@ -111,6 +120,8 @@
                         </tbody>
                     </table>
                 </div>
+
+                <nav th:replace="~{fragments/pagination :: pager(${conversationsPage}, '/history', ${q})}"></nav>
             </div>
 
         </section>

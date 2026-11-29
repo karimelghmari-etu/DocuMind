@@ -3,10 +3,8 @@ package org.example.documind.web.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.example.documind.dto.document.DocumentDetailDTO;
-import org.example.documind.dto.document.DocumentStatusDTO;
-import org.example.documind.dto.document.StoredFile;
-import org.example.documind.dto.document.DocumentUploadDTO;
+import org.example.documind.domain.enums.DocumentStatus;
+import org.example.documind.dto.document.*;
 import org.example.documind.security.CustomUserDetails;
 import org.example.documind.service.interfaces.DocumentService;
 import org.example.documind.web.exception.DocumentNotFoundException;
@@ -15,10 +13,10 @@ import org.example.documind.web.exception.InvalidDocumentStateException;
 import org.example.documind.web.exception.InvalidFileException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -29,6 +27,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -45,28 +44,45 @@ public class DocumentsWebController {
     /** Shown to the browser so documents.js can reject big files before uploading them. */
     @Value("${spring.servlet.multipart.max-file-size:1MB}")
     private String maxFileSize;
-
+    private static final int DOCUMENTS_PER_PAGE = 12;
     @GetMapping("/documents")
     public String documentsPage(
+            @RequestParam(name = "page", defaultValue = "0") int page,
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            Model model) {
+            Model model,
+            RedirectAttributes redirectAttributes) {
 
         Long userId = userDetails.getId();
+
+        // Newest first; id breaks ties so two documents uploaded in the same instant
+        // always come in the same order and never jump between pages.
+        PageRequest pageRequest = PageRequest.of(
+                Math.max(page, 0),
+                DOCUMENTS_PER_PAGE,
+                Sort.by(Sort.Direction.DESC, "uploadedAt").and(Sort.by(Sort.Direction.DESC, "id")));
+
+        Page<DocumentDTO> documentsPage = documentService.getDocumentsPage(userId, pageRequest);
+
+        // ?page=99, or the last page became empty after a delete: go to the real last page.
+        if (documentsPage.getTotalPages() > 0 && page >= documentsPage.getTotalPages()) {
+            redirectAttributes.addAttribute("page", documentsPage.getTotalPages() - 1);
+            return "redirect:/documents";
+        }
+
         String username = userDetails.getUsername();
-
         model.addAttribute("username", username);
-        model.addAttribute(
-                "avatarInitial",
-                username.substring(0, 1).toUpperCase()
-        );
+        model.addAttribute("avatarInitial", username.substring(0, 1).toUpperCase());
         model.addAttribute("activePage", "documents");
-
-        model.addAttribute(
-                "documents",
-                documentService.getDocumentsByOwnerId(userId)
-        );
         model.addAttribute("currentPage", "Documents");
         model.addAttribute("maxFileSize", maxFileSize);
+
+        model.addAttribute("documents", documentsPage.getContent());   // the existing card loop keeps working
+        model.addAttribute("documentsPage", documentsPage);            // for the page links and the total count
+        model.addAttribute("indexedCount", documentService.countDocumentsByStatus(userId, DocumentStatus.INDEXED));
+        model.addAttribute("waitingCount",
+                documentService.countDocumentsByStatus(userId, DocumentStatus.PENDING)
+                        + documentService.countDocumentsByStatus(userId, DocumentStatus.PROCESSING));
+        model.addAttribute("failedCount", documentService.countDocumentsByStatus(userId, DocumentStatus.FAILED));
 
         return "documents";
     }
@@ -205,8 +221,13 @@ public class DocumentsWebController {
             @PathVariable Long documentId,
             @RequestParam(defaultValue = "false") boolean download,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
+        StoredFile file;
 
-        StoredFile file = documentService.getDocumentFile(documentId, userDetails.getId());
+        try {
+            file = documentService.getDocumentFile(documentId, userDetails.getId());
+        } catch (DocumentNotFoundException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
 
         boolean inline = !download && file.contentType() != null && INLINE_TYPES.contains(file.contentType());
         MediaType type = mediaTypeOrBinary(file.contentType());
@@ -248,5 +269,36 @@ public class DocumentsWebController {
                 documentId,
                 userDetails.getId()
         );
+    }
+
+    @PostMapping("/documents/{documentId}/rename")
+    public String renameDocument(
+            @PathVariable Long documentId,
+            @Valid @ModelAttribute DocumentUpdateDTO documentUpdateDTO,
+            BindingResult bindingResult,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            RedirectAttributes redirectAttributes){
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "The title must be between 1 and 255 characters."
+            );
+            return "redirect:/documents/" + documentId;
+        }
+        try {
+            documentService.updateDocument(documentId, documentUpdateDTO, userDetails.getId());
+        } catch (DocumentNotFoundException e){
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "This document no longer exists."
+            );
+            return "redirect:/documents";
+        }
+
+        redirectAttributes.addFlashAttribute(
+                "successMessage",
+                "Document renamed."
+        );
+        return "redirect:/documents/" + documentId;
     }
 }

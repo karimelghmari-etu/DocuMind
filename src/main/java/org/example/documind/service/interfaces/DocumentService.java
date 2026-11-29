@@ -8,6 +8,8 @@ import org.example.documind.dto.document.DocumentDTO;
 import org.example.documind.dto.document.DocumentStatusDTO;
 import org.example.documind.dto.document.DocumentUpdateDTO;
 import org.example.documind.dto.document.DocumentUploadDTO;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -21,6 +23,8 @@ public interface DocumentService {
     DocumentStatusDTO getDocumentStatus(Long documentId, Long ownerId);
     void reprocessDocument(Long documentId, Long ownerId);
     List<DocumentDTO> getRecentDocuments(Long ownerId);
+    Page<DocumentDTO> getDocumentsPage(Long ownerId, Pageable pageable);
+    long countDocumentsByStatus(Long ownerId, DocumentStatus status);
 
     /** The document page: details, collections and indexed passages. */
     DocumentDetailDTO getDocumentDetail(Long documentId, Long ownerId);

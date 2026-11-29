@@ -1,0 +1,49 @@
+<!--
+    Page links under a list: « Previous  1 … 4 [5] 6 … 12  Next »
+    page: a Spring Data Page (getNumber() starts at 0, the links show it + 1)
+    url:  the list address, e.g. '/documents'
+    q:    the search text to keep in every link, or '' / null for none
+    Shows nothing when everything fits on one page.
+-->
+<nav th:fragment="pager(page, url, q)"
+     class="pager"
+     aria-label="Pages"
+     th:if="${page.totalPages > 1}"
+     th:with="current=${page.number},
+              last=${page.totalPages - 1},
+              hasQ=${!#strings.isEmpty(q)},
+              first=${page.number * page.size + 1},
+              shownTo=${page.number * page.size + page.numberOfElements}">
+
+    <p class="pager-range">
+        <strong th:text="${first} + '–' + ${shownTo}">1–12</strong>
+        of <span th:text="${page.totalElements}">40</span>
+    </p>
+
+    <div class="pager-links">
+        <a class="pager-step"
+           th:if="${page.hasPrevious()}"
+           th:href="${hasQ} ? @{${url}(page=${current - 1},q=${q})} : @{${url}(page=${current - 1})}"
+           rel="prev">← Previous</a>
+        <span class="pager-step disabled" th:unless="${page.hasPrevious()}" aria-hidden="true">← Previous</span>
+
+        <th:block th:each="n : ${#numbers.sequence(0, last)}">
+            <!-- First, last and the pages next to the current one; "…" for each gap. -->
+            <a class="pager-number"
+               th:if="${n == 0 or n == last or (n >= current - 1 and n <= current + 1)}"
+               th:classappend="${n == current} ? 'current'"
+               th:attr="aria-current=${n == current} ? 'page' : null"
+               th:href="${hasQ} ? @{${url}(page=${n},q=${q})} : @{${url}(page=${n})}"
+               th:text="${n + 1}">1</a>
+            <span class="pager-gap"
+                  th:if="${(n == current - 2 and n > 0) or (n == current + 2 and n < last)}"
+                  aria-hidden="true">…</span>
+        </th:block>
+
+        <a class="pager-step"
+           th:if="${page.hasNext()}"
+           th:href="${hasQ} ? @{${url}(page=${current + 1},q=${q})} : @{${url}(page=${current + 1})}"
+           rel="next">Next →</a>
+        <span class="pager-step disabled" th:unless="${page.hasNext()}" aria-hidden="true">Next →</span>
+    </div>
+</nav>

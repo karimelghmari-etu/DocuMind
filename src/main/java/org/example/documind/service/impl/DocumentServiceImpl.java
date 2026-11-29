@@ -22,6 +22,8 @@ import org.example.documind.web.exception.DocumentNotFoundException;
 import org.example.documind.web.exception.FileStorageException;
 import org.example.documind.web.exception.InvalidDocumentStateException;
 import org.example.documind.web.exception.InvalidFileException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -129,7 +131,7 @@ public class DocumentServiceImpl implements DocumentService {
     @Transactional
     public DocumentDTO updateDocument(Long documentId, DocumentUpdateDTO documentUpdateDTO, Long ownerId) {
         Document document = documentRepository.findByIdAndOwnerId(documentId, ownerId).orElseThrow(() -> new DocumentNotFoundException("Document not found"));
-        document.setTitle(documentUpdateDTO.getTitle());
+        document.setTitle(documentUpdateDTO.getTitle().trim());
         return mapToDTO(document);
     }
 
@@ -224,6 +226,16 @@ public class DocumentServiceImpl implements DocumentService {
                 .stream()
                 .map(this::mapToDTO)
                 .toList();
+    }
+
+    @Override
+    public Page<DocumentDTO> getDocumentsPage(Long ownerId, Pageable pageable) {
+        return documentRepository.findByOwnerId(ownerId, pageable).map(this::mapToDTO);
+    }
+
+    @Override
+    public long countDocumentsByStatus(Long ownerId, DocumentStatus status) {
+        return documentRepository.countByOwnerIdAndStatus(ownerId, status);
     }
 }
 
