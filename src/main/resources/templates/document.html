@@ -39,7 +39,21 @@
                 </div>
 
                 <div class="doc-header-text">
-                    <h1 th:text="${document.title}">Document title</h1>
+                    <div class="doc-title-row" id="docTitleRow">
+                        <h1 th:text="${document.title}">Document title</h1>
+                        <button type="button" class="link-button" id="renameToggle"
+                                aria-controls="renameForm" aria-expanded="false">Rename</button>
+                    </div>
+
+                    <!-- Shown by document.js when Rename is clicked. th:action adds the CSRF field. -->
+                    <form class="rename-form" id="renameForm" hidden
+                          th:action="@{/documents/{id}/rename(id=${document.id})}" method="post">
+                        <label class="visually-hidden" for="renameTitle">New title</label>
+                        <input type="text" id="renameTitle" name="title"
+                               th:value="${document.title}" maxlength="255" required>
+                        <button type="submit" class="btn-primary">Save</button>
+                        <button type="button" class="ghost-button" id="renameCancel">Cancel</button>
+                    </form>
 
                     <div class="doc-meta">
                         <span th:text="${document.filename}">file.pdf</span>

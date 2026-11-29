@@ -10,6 +10,8 @@ import org.example.documind.service.llm.ChatTurn;
 import org.example.documind.web.exception.CollectionNotFoundException;
 import org.example.documind.web.exception.ConversationNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -147,5 +149,11 @@ public class ConversationServiceImpl implements ConversationService {
     public void deleteConversation(Long conversationId, Long userId) {
         Conversation conversation = conversationRepository.findByIdAndUserId(conversationId, userId).orElseThrow(() -> new ConversationNotFoundException("Conversation not found"));
         conversationRepository.delete(conversation);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<ConversationDTO> searchConversations(Long userId, String title, Pageable pageable) {
+        return conversationRepository.findByUserIdAndTitleContainingIgnoreCase(userId, title == null ? "" : title.trim(), pageable).map(this::toConversationDTO);
     }
 }

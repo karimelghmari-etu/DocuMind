@@ -1,0 +1,35 @@
+<!--
+    Shared layout of the error pages in templates/error/.
+    Spring Boot's error controller picks error/404.html, error/4xx.html, error/500.html, ... by status code
+    and gives the page ${status} and ${path}. It never shows exception messages or stack traces
+    (server.error.include-message and include-stacktrace are "never" by default), so nothing internal leaks.
+    These pages have no sidebar: they also render for visitors who are not logged in.
+-->
+<main th:fragment="page(code, title, message)" class="error-page">
+    <div class="error-card">
+        <div class="error-art" aria-hidden="true">
+            <span class="error-sheet error-sheet-back"></span>
+            <span class="error-sheet">
+                <span class="error-line"></span>
+                <span class="error-line"></span>
+                <span class="error-line short"></span>
+                <span class="error-code" th:text="${code}">404</span>
+            </span>
+        </div>
+
+        <p class="error-eyebrow" th:text="'Error ' + ${code}">Error 404</p>
+        <h1 th:text="${title}">Page not found</h1>
+        <p class="error-text" th:text="${message}">This page does not exist.</p>
+        <p class="error-path" th:if="${path != null}">
+            <span>Address</span>
+            <code th:text="${path}">/somewhere</code>
+        </p>
+
+        <div class="error-actions">
+            <a class="btn-primary" th:href="@{/dashboard}">Go to the dashboard</a>
+            <a class="ghost-button" th:href="@{/documents}">My documents</a>
+        </div>
+    </div>
+
+    <a class="error-brand" th:href="@{/dashboard}">DocuMind</a>
+</main>

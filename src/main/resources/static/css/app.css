@@ -1368,17 +1368,6 @@ a.stat-card:hover h3 {
 
 /* ---------------------------------------------------------- 413 page */
 
-.too-large-page {
-    max-width: 460px;
-    margin: 18vh auto;
-    padding: 0 16px;
-}
-
-.too-large-page h1 {
-    margin-bottom: 14px;
-    font-size: 24px;
-}
-
 /* ---------------------------------------------------------- smaller screens */
 
 @media (max-width: 1080px) {
@@ -2782,4 +2771,307 @@ mark.hit {
 .chat-input-area,
 .chat-disclaimer {
     flex: none;
+}
+
+
+/* =========================================================
+   ERROR PAGES: templates/error/*.html (404, 403, 413, 4xx, 500, 5xx)
+   ========================================================= */
+
+.error-body {
+    min-height: 100vh;
+    background:
+        radial-gradient(60rem 30rem at 50% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+        var(--canvas);
+}
+
+.error-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    min-height: 100vh;
+    padding: 40px 16px;
+}
+
+.error-card {
+    width: 100%;
+    max-width: 480px;
+    padding: 36px 32px 30px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-l);
+    background: var(--surface);
+    box-shadow: var(--overlay-shadow);
+    text-align: center;
+}
+
+/* A small drawn page with the status code stamped on it. */
+.error-art {
+    position: relative;
+    width: 96px;
+    height: 112px;
+    margin: 0 auto 24px;
+}
+
+.error-sheet {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--surface);
+}
+
+.error-sheet-back {
+    transform: rotate(-7deg) translate(-8px, 4px);
+    background: var(--surface-2);
+}
+
+.error-line {
+    height: 5px;
+    border-radius: 3px;
+    background: var(--line);
+}
+
+.error-line.short {
+    width: 60%;
+}
+
+.error-code {
+    margin-top: auto;
+    color: var(--accent);
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+}
+
+.error-eyebrow {
+    margin: 0 0 6px;
+    color: var(--accent-text);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.error-card h1 {
+    margin: 0 0 10px;
+    font-size: 24px;
+    letter-spacing: -0.01em;
+}
+
+.error-text {
+    margin: 0 auto;
+    max-width: 38ch;
+    color: var(--ink-2);
+    font-size: 14.5px;
+    line-height: 1.55;
+}
+
+.error-path {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 18px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.error-path code {
+    overflow: hidden;
+    max-width: 260px;
+    padding: 3px 8px;
+    border-radius: var(--radius-s);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 26px;
+}
+
+.error-actions .ghost-button {
+    min-height: 36px;
+    padding: 0 14px;
+}
+
+.error-brand {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.error-brand:hover {
+    color: var(--accent-text);
+}
+
+@media (max-width: 480px) {
+    .error-card {
+        padding: 30px 20px 24px;
+    }
+
+    .error-actions a {
+        flex: 1 1 100%;
+    }
+}
+
+
+/* =========================================================
+   PAGINATION (fragments/pagination.html), HISTORY SEARCH, RENAME
+   ========================================================= */
+
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin-top: 18px;
+}
+
+.documents-table-container .pager {
+    margin-top: 0;
+    padding: 14px 18px;
+    border-top: 1px solid var(--line);
+}
+
+.pager-range {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.pager-range strong {
+    color: var(--ink-2);
+    font-weight: 600;
+}
+
+.pager-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.pager-number,
+.pager-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-s);
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+}
+
+a.pager-number:hover,
+a.pager-step:hover {
+    border-color: var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+}
+
+.pager-number.current {
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+}
+
+.pager-step.disabled {
+    color: var(--muted);
+    opacity: 0.5;
+}
+
+.pager-gap {
+    min-width: 20px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.history-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.history-search .ghost-button {
+    min-height: 32px;
+}
+
+.doc-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+}
+
+.doc-title-row[hidden],
+.rename-form[hidden] {
+    display: none;
+}
+
+.rename-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.rename-form input {
+    flex: 1 1 260px;
+    min-width: 0;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-s);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.rename-form input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
+
+.rename-form .ghost-button {
+    min-height: 36px;
+}
+
+@media (max-width: 640px) {
+    .pager {
+        justify-content: center;
+    }
+
+    .history-search .filter-input {
+        flex: 1;
+        width: auto;
+    }
 }

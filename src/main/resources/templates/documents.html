@@ -48,20 +48,17 @@
                     <h1>Documents</h1>
                     <p>Upload PDF, Word or text files. DocuMind reads them so you can ask questions about them.</p>
 
-                    <div class="page-facts" th:unless="${#lists.isEmpty(documents)}">
+                    <!-- Counted by the database over all documents, not only the ones on this page. -->
+                    <div class="page-facts" th:if="${documentsPage.totalElements > 0}">
                         <span class="fact">
-                            <strong th:text="${#lists.size(documents.?[status != null and status.name() == 'INDEXED'])}">0</strong> indexed
+                            <strong th:text="${indexedCount}">0</strong> indexed
                         </span>
-                        <th:block th:with="waiting=${#lists.size(documents.?[status != null and (status.name() == 'PENDING' or status.name() == 'PROCESSING')])}">
-                            <span class="fact" th:if="${waiting > 0}">
-                                <strong th:text="${waiting}">0</strong> processing
-                            </span>
-                        </th:block>
-                        <th:block th:with="failed=${#lists.size(documents.?[status != null and status.name() == 'FAILED'])}">
-                            <span class="fact" th:if="${failed > 0}">
-                                <strong class="danger-text" th:text="${failed}">0</strong> failed
-                            </span>
-                        </th:block>
+                        <span class="fact" th:if="${waitingCount > 0}">
+                            <strong th:text="${waitingCount}">0</strong> processing
+                        </span>
+                        <span class="fact" th:if="${failedCount > 0}">
+                            <strong class="danger-text" th:text="${failedCount}">0</strong> failed
+                        </span>
                     </div>
                 </div>
             </div>
@@ -158,7 +155,7 @@
                 <div class="section-heading">
                     <h2>Your documents</h2>
                     <span class="document-count"
-                          th:text="${#lists.size(documents)} + (${#lists.size(documents)} == 1 ? ' document' : ' documents')">0 documents</span>
+                          th:text="${documentsPage.totalElements} + (${documentsPage.totalElements} == 1 ? ' document' : ' documents')">0 documents</span>
                 </div>
 
                 <div class="doc-grid" th:unless="${#lists.isEmpty(documents)}">
@@ -166,6 +163,8 @@
                         <article th:replace="~{fragments/doc-card :: card(${document}, true)}"></article>
                     </th:block>
                 </div>
+
+                <nav th:replace="~{fragments/pagination :: pager(${documentsPage}, '/documents', null)}"></nav>
 
                 <div class="empty-state panel" th:if="${#lists.isEmpty(documents)}">
                     <h3>No documents yet</h3>

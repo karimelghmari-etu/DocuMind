@@ -1,12 +1,16 @@
 package org.example.documind.web.controller;
 
 import lombok.RequiredArgsConstructor;
+import org.example.documind.dto.chat.ConversationDTO;
 import org.example.documind.dto.search.SearchResultDTO;
 import org.example.documind.security.CustomUserDetails;
 import org.example.documind.service.interfaces.ConversationService;
 import org.example.documind.service.interfaces.SearchService;
 import org.example.documind.web.exception.ConversationNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -25,6 +29,7 @@ public class WorkspaceWebController {
 
     static final int SEARCH_LIMIT = 10;
     static final int MAX_QUERY = 500;
+    private static final int CONVERSATIONS_PER_PAGE = 20;
 
     private final ConversationService conversationService;
     private final SearchService searchService;
@@ -45,11 +50,34 @@ public class WorkspaceWebController {
 
     @GetMapping("/history")
     public String historyPage(
+            @RequestParam(name = "q", required = false) String query,
+            @RequestParam(name = "page", defaultValue = "0") int page,
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            Model model) {
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
+        String q = query == null ? "" : query.trim();
+
+        PageRequest pageRequest = PageRequest.of(
+                Math.max(page, 0),
+                CONVERSATIONS_PER_PAGE,
+                Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id")));
+
+        Page<ConversationDTO> conversationsPage =
+                conversationService.searchConversations(userDetails.getId(), q, pageRequest);
+
+        if (conversationsPage.getTotalPages() > 0 && page >= conversationsPage.getTotalPages()) {
+            if (!q.isEmpty()) {
+                redirectAttributes.addAttribute("q", q);   // keep the search; Spring encodes "é", "&", spaces...
+            }
+            redirectAttributes.addAttribute("page", conversationsPage.getTotalPages() - 1);
+            return "redirect:/history";
+        }
 
         addUser(model, userDetails, "history", "History");
-        model.addAttribute("conversations", conversationService.getConversations(userDetails.getId()));
+        model.addAttribute("conversations", conversationsPage.getContent());
+        model.addAttribute("conversationsPage", conversationsPage);
+        model.addAttribute("q", q);
         return "history";
     }
 

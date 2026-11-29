@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server error | DocuMind</title>
+    <th:block th:replace="~{fragments/head :: assets}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="error-body">
+<!-- 500 and any other 5xx (copied to 5xx.html). Spring logs the exception; the page shows nothing internal. -->
+<main th:replace="~{fragments/error-page :: page(${status}, 'Something went wrong on our side', 'The error has been logged. Try again in a moment; if it keeps happening, please let us know.')}"></main>
+</body>
+</html>
