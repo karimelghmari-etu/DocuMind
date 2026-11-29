@@ -1,6 +1,6 @@
 # DocuMind
 
-DocuMind is a web application for asking questions about your own course documents.
+DocuMind is a web application for asking questions about your own documents.
 You upload PDF, Word or text files; DocuMind reads them, splits them into passages and
 indexes them. The AI assistant then answers questions **using only your documents**, and
 every answer cites the passages it comes from, so you can open the document and check.
