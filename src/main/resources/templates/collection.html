@@ -43,6 +43,16 @@
                         <span class="fact" th:if="${collection.createdAt != null}"
                               th:text="'Created ' + ${#temporals.format(collection.createdAt, 'd MMM yyyy')}">Created</span>
                     </div>
+
+                    <!-- Opens the assistant limited to this collection (assistant.js reads ?collection=). -->
+                    <div class="heading-actions">
+                        <a class="btn-primary"
+                           th:if="${!#lists.isEmpty(documents)}"
+                           th:href="@{/assistant(collection=${collection.id})}">Ask this collection</a>
+                        <span class="muted" th:if="${#lists.isEmpty(documents)}">
+                            Add a document below to ask questions about this collection.
+                        </span>
+                    </div>
                 </div>
             </div>
 

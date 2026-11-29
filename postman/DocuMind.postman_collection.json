@@ -1063,7 +1063,7 @@
                 "exec": [
                   "pm.test('201 Created', () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
-                  "pm.test('has all fields', () => pm.expect(body).to.have.all.keys('id', 'title', 'createdAt'));",
+                  "pm.test('has all fields', () => pm.expect(body).to.have.all.keys('id', 'title', 'createdAt', 'collectionId', 'collectionName'));",
                   "pm.test('default title', () => pm.expect(body.title).to.eql('New conversation'));",
                   "pm.collectionVariables.set('conversationId', body.id);"
                 ]
@@ -1257,7 +1257,7 @@
                   "pm.test('first question became the title', () => pm.expect(byId('conversationId').title).to.eql('How many vacation days do I get per year?'));",
                   "pm.test('a title chosen by the user is kept', () => pm.expect(byId('namedConversationId').title).to.eql('Vacation questions'));",
                   "pm.test('newest first', () => { for (let i = 1; i < list.length; i++) pm.expect(list[i - 1].createdAt >= list[i].createdAt).to.be.true; });",
-                  "pm.test('list items have no messages', () => list.forEach(c => pm.expect(c).to.have.all.keys('id', 'title', 'createdAt')));"
+                  "pm.test('list items have no messages', () => list.forEach(c => pm.expect(c).to.have.all.keys('id', 'title', 'createdAt', 'collectionId', 'collectionName')));"
                 ]
               }
             }

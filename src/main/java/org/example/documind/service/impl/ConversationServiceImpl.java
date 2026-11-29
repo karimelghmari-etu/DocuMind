@@ -1,15 +1,13 @@
 package org.example.documind.service.impl;
 
-import org.example.documind.dao.ConversationRepository;
-import org.example.documind.dao.DocumentChunkRepository;
-import org.example.documind.dao.MessageRepository;
-import org.example.documind.dao.UserRepository;
+import org.example.documind.dao.*;
 import org.example.documind.domain.entity.*;
 import org.example.documind.domain.enums.MessageRole;
 import org.example.documind.dto.chat.*;
 import org.example.documind.service.interfaces.ConversationService;
 import org.example.documind.service.interfaces.RAGService;
 import org.example.documind.service.llm.ChatTurn;
+import org.example.documind.web.exception.CollectionNotFoundException;
 import org.example.documind.web.exception.ConversationNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -21,6 +19,7 @@ import java.util.List;
 
 @Service
 public class ConversationServiceImpl implements ConversationService {
+    private final CollectionRepository collectionRepository;
     private final ConversationRepository conversationRepository;
     private final MessageRepository messageRepository;
     private final DocumentChunkRepository documentChunkRepository;
@@ -30,8 +29,10 @@ public class ConversationServiceImpl implements ConversationService {
     private final int historySize;
 
     private static final String DEFAULT_TITLE = "New conversation";
+    private record ChatContext(List<ChatTurn> history, Long collectionId) {}
 
-    public ConversationServiceImpl(@Value("${app.chat.history-size}") int historySize, TransactionTemplate transactionTemplate, RAGService ragService, UserRepository userRepository, DocumentChunkRepository documentChunkRepository, MessageRepository messageRepository, ConversationRepository conversationRepository) {
+    public ConversationServiceImpl(@Value("${app.chat.history-size}") int historySize, CollectionRepository collectionRepository, TransactionTemplate transactionTemplate, RAGService ragService, UserRepository userRepository, DocumentChunkRepository documentChunkRepository, MessageRepository messageRepository, ConversationRepository conversationRepository) {
+        this.collectionRepository = collectionRepository;
         this.historySize = historySize;
         this.transactionTemplate = transactionTemplate;
         this.ragService = ragService;
@@ -42,7 +43,8 @@ public class ConversationServiceImpl implements ConversationService {
     }
 
     private ConversationDTO toConversationDTO(Conversation c) {
-        return new ConversationDTO(c.getId(), c.getTitle(), c.getCreatedAt());
+        Collection collection = c.getCollection();
+        return new ConversationDTO(c.getId(), c.getTitle(), collection == null ? null : collection.getId(), collection == null ? null : collection.getName(), c.getCreatedAt());
     }
 
     private SourceDTO toSourceDTO(SourceReference ref) {
@@ -64,7 +66,13 @@ public class ConversationServiceImpl implements ConversationService {
     @Transactional
     public ConversationDTO createConversation(ConversationRequestDTO request, Long userId) {
         String title;
+        Collection collection = null;
         User user = userRepository.getReferenceById(userId);
+
+        if (request != null && request.collectionId() != null) {
+             collection = collectionRepository.findByIdAndOwnerId(request.collectionId(), userId)
+                    .orElseThrow(() -> new CollectionNotFoundException("Collection not found"));
+        }
 
         if (request == null || request.title() == null || request.title().isBlank()){
             title = DEFAULT_TITLE;
@@ -72,7 +80,7 @@ public class ConversationServiceImpl implements ConversationService {
             title = request.title().strip();
         }
 
-        Conversation conversation = Conversation.builder().title(title).user(user).build();
+        Conversation conversation = Conversation.builder().title(title).user(user).collection(collection).build();
         conversationRepository.save(conversation);
 
         return toConversationDTO(conversation);
@@ -94,16 +102,19 @@ public class ConversationServiceImpl implements ConversationService {
 
     @Override
     public MessageDTO sendMessage(Long conversationId, String question, Long userId) {
-        List<ChatTurn> history = transactionTemplate.execute(status -> {
-            conversationRepository.findByIdAndUserId(conversationId, userId).orElseThrow(() -> new ConversationNotFoundException("Conversation not found"));
+        ChatContext context = transactionTemplate.execute(status -> {
+            Conversation conversation = conversationRepository.findByIdAndUserId(conversationId, userId)
+                    .orElseThrow(() -> new ConversationNotFoundException("Conversation not found"));
             List<Message> previous = messageRepository.findByConversationIdOrderByIdAsc(conversationId);
             int from = Math.max(0, previous.size() - historySize);
-            return previous.subList(from, previous.size()).stream()
+            List<ChatTurn> history = previous.subList(from, previous.size()).stream()
                     .map(m -> new ChatTurn(m.getRole(), m.getContent()))
                     .toList();
+            Long collectionId = conversation.getCollection() == null ? null : conversation.getCollection().getId();
+            return new ChatContext(history, collectionId);
         });
 
-        RagAnswer answer = ragService.answer(question, history, userId);
+        RagAnswer answer = ragService.answer(question, context.history(), userId, context.collectionId());
 
         return transactionTemplate.execute(status -> {
             Conversation conversation = conversationRepository.findByIdAndUserId(conversationId, userId).orElseThrow(() -> new ConversationNotFoundException("Conversation not found"));
@@ -122,7 +133,7 @@ public class ConversationServiceImpl implements ConversationService {
                         .build());
             }
 
-            if (history.isEmpty() && DEFAULT_TITLE.equals(conversation.getTitle())) {
+            if (context.history().isEmpty() && DEFAULT_TITLE.equals(conversation.getTitle())) {
                 conversation.setTitle(question.length() > 60 ? question.substring(0, 60) + "..." : question);
             }
             messageRepository.save(userMessage);

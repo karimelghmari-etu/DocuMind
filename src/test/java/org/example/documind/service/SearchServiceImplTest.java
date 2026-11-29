@@ -2,9 +2,11 @@ package org.example.documind.service;
 
 import org.example.documind.TestcontainersConfiguration;
 import org.example.documind.dao.DocumentChunkRepository;
+import org.example.documind.dao.CollectionRepository;
 import org.example.documind.dao.DocumentRepository;
 import org.example.documind.dao.UserRepository;
 import org.example.documind.domain.entity.Document;
+import org.example.documind.domain.entity.Collection;
 import org.example.documind.domain.entity.DocumentChunk;
 import org.example.documind.domain.entity.User;
 import org.example.documind.domain.enums.DocumentStatus;
@@ -40,6 +42,7 @@ class SearchServiceImplTest {
     @Autowired private DocumentRepository documentRepository;
     @Autowired private DocumentChunkRepository chunkRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private CollectionRepository collectionRepository;
 
     private User alice;
     private User bob;
@@ -59,6 +62,7 @@ class SearchServiceImplTest {
 
     @AfterEach
     void cleanUp() {
+        collectionRepository.deleteAll();   // before documents: collection_documents points to them
         chunkRepository.deleteAll();
         documentRepository.deleteAll();
         userRepository.deleteAll(List.of(alice, bob));
@@ -108,6 +112,12 @@ class SearchServiceImplTest {
         createDocument(alice, "Space", DocumentStatus.INDEXED, SPACE);
     }
 
+    private Collection createCollection(User owner, String name, Document... documents) {
+        Collection collection = Collection.builder().name(name).owner(owner).build();
+        collection.getDocuments().addAll(List.of(documents));
+        return collectionRepository.save(collection);
+    }
+
     private static List<String> titles(List<SearchResultDTO> results) {
         return results.stream().map(SearchResultDTO::documentTitle).toList();
     }
@@ -118,16 +128,16 @@ class SearchServiceImplTest {
     void mostRelevantDocumentComesFirst() {
         createAliceLibrary();
 
-        assertEquals("Baking", searchService.search("how do I make homemade bread?", 5, alice.getId()).get(0).documentTitle());
-        assertEquals("Databases", searchService.search("why are my SQL queries slow?", 5, alice.getId()).get(0).documentTitle());
-        assertEquals("Space", searchService.search("astronaut missions to orbit", 5, alice.getId()).get(0).documentTitle());
+        assertEquals("Baking", searchService.search("how do I make homemade bread?", alice.getId(), 5).get(0).documentTitle());
+        assertEquals("Databases", searchService.search("why are my SQL queries slow?", alice.getId(), 5).get(0).documentTitle());
+        assertEquals("Space", searchService.search("astronaut missions to orbit", alice.getId(), 5).get(0).documentTitle());
     }
 
     @Test
     void findsTheRightChunkInsideADocument() {
         createDocument(alice, "Mixed notes", DocumentStatus.INDEXED, COOKING, DATABASES, SPACE);
 
-        SearchResultDTO best = searchService.search("speed up database queries with an index", 5, alice.getId()).get(0);
+        SearchResultDTO best = searchService.search("speed up database queries with an index", alice.getId(), 5).get(0);
 
         assertEquals(1, best.chunkIndex(), "the databases text is chunk 1");
         assertEquals(DATABASES, best.content());
@@ -137,7 +147,7 @@ class SearchServiceImplTest {
     void resultsAreSortedHighestScoreFirst() {
         createAliceLibrary();
 
-        List<SearchResultDTO> results = searchService.search("bread", 5, alice.getId());
+        List<SearchResultDTO> results = searchService.search("bread", alice.getId(), 5);
 
         for (int i = 1; i < results.size(); i++) {
             assertTrue(results.get(i - 1).score() >= results.get(i).score(),
@@ -149,7 +159,7 @@ class SearchServiceImplTest {
     void resultCarriesTheDocumentDetailsAndAScore() {
         Document baking = createDocument(alice, "Baking", DocumentStatus.INDEXED, COOKING);
 
-        SearchResultDTO result = searchService.search("bake bread", 5, alice.getId()).get(0);
+        SearchResultDTO result = searchService.search("bake bread", alice.getId(), 5).get(0);
 
         assertEquals(baking.getId(), result.documentId());
         assertEquals("Baking", result.documentTitle());
@@ -164,15 +174,15 @@ class SearchServiceImplTest {
     void limitIsRespected() {
         createAliceLibrary();
 
-        assertEquals(2, searchService.search("anything", 2, alice.getId()).size());
-        assertEquals(1, searchService.search("anything", 1, alice.getId()).size());
+        assertEquals(2, searchService.search("anything", alice.getId(), 2).size());
+        assertEquals(1, searchService.search("anything", alice.getId(), 1).size());
     }
 
     @Test
     void limitLargerThanChunkCountReturnsEverything() {
         createAliceLibrary();
 
-        assertEquals(3, searchService.search("anything", 20, alice.getId()).size());
+        assertEquals(3, searchService.search("anything", alice.getId(), 20).size());
     }
 
     // ---------- what may be searched ----------
@@ -183,7 +193,7 @@ class SearchServiceImplTest {
         // Bob owns a document that matches the question perfectly
         createDocument(bob, "Bob's secret recipe", DocumentStatus.INDEXED, "How do I make homemade bread? Bob's secret recipe.");
 
-        List<SearchResultDTO> results = searchService.search("how do I make homemade bread?", 20, alice.getId());
+        List<SearchResultDTO> results = searchService.search("how do I make homemade bread?", alice.getId(), 20);
 
         assertFalse(titles(results).contains("Bob's secret recipe"), "Alice must never see Bob's chunks");
         assertEquals(3, results.size());
@@ -196,13 +206,63 @@ class SearchServiceImplTest {
         createDocument(alice, "Running", DocumentStatus.PROCESSING, COOKING);
         createDocument(alice, "Broken", DocumentStatus.FAILED, COOKING);
 
-        List<SearchResultDTO> results = searchService.search("bake bread", 20, alice.getId());
+        List<SearchResultDTO> results = searchService.search("bake bread", alice.getId(), 20);
 
         assertEquals(List.of("Done"), titles(results));
     }
 
     @Test
     void userWithNoDocumentsGetsAnEmptyList() {
-        assertTrue(searchService.search("anything", 5, alice.getId()).isEmpty());
+        assertTrue(searchService.search("anything", alice.getId(), 5).isEmpty());
+    }
+
+    // ---------- inside one collection ----------
+
+    @Test
+    void searchInsideACollectionOnlyReturnsItsDocuments() {
+        Document baking = createDocument(alice, "Baking", DocumentStatus.INDEXED, COOKING);
+        createDocument(alice, "Databases", DocumentStatus.INDEXED, DATABASES);
+        Document space = createDocument(alice, "Space", DocumentStatus.INDEXED, SPACE);
+        Collection hobbies = createCollection(alice, "Hobbies", baking, space);
+
+        List<SearchResultDTO> results = searchService.search("why are my SQL queries slow?", alice.getId(), hobbies.getId(), 20);
+
+        assertEquals(2, results.size());
+        assertFalse(titles(results).contains("Databases"), "the best match overall is outside the collection");
+    }
+
+    @Test
+    void withoutACollectionEverythingIsSearched() {
+        Document baking = createDocument(alice, "Baking", DocumentStatus.INDEXED, COOKING);
+        createDocument(alice, "Databases", DocumentStatus.INDEXED, DATABASES);
+        createCollection(alice, "Only baking", baking);
+
+        assertEquals(2, searchService.search("anything", alice.getId(), null, 20).size());
+    }
+
+    @Test
+    void anEmptyCollectionFindsNothing() {
+        createAliceLibrary();
+        Collection empty = createCollection(alice, "Empty");
+
+        assertTrue(searchService.search("bread", alice.getId(), empty.getId(), 20).isEmpty());
+    }
+
+    @Test
+    void someoneElsesCollectionGivesNoResults() {
+        Document alicesBaking = createDocument(alice, "Baking", DocumentStatus.INDEXED, COOKING);
+        Collection alicesCollection = createCollection(alice, "Alice only", alicesBaking);
+
+        assertTrue(searchService.search("bread", bob.getId(), alicesCollection.getId(), 20).isEmpty(),
+                "bob guessing alice's collection id must not reveal her chunks");
+    }
+
+    @Test
+    void documentsStillProcessingAreSkippedInsideACollection() {
+        Document ready = createDocument(alice, "Ready", DocumentStatus.INDEXED, COOKING);
+        Document pending = createDocument(alice, "Pending", DocumentStatus.PROCESSING, COOKING);
+        Collection course = createCollection(alice, "Course", ready, pending);
+
+        assertEquals(List.of("Ready"), titles(searchService.search("bread", alice.getId(), course.getId(), 20)));
     }
 }

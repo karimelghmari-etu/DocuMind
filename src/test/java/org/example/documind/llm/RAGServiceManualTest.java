@@ -33,7 +33,7 @@ class RAGServiceManualTest {
         String handbook = Files.readString(Path.of("src/test/resources/eval/employee-handbook.txt"));
 
         // SearchService has a single method, so a lambda can play the role of the real search.
-        SearchService fakeSearch = (query, limit, ownerId) -> List.of(
+        SearchService fakeSearch = (query, ownerId, collectionId, limit) -> List.of(
                 new SearchResultDTO(1L, 1L, "Employee Handbook", 0, handbook, 0.8));
 
         LLMService groq = new GroqLLMService(
@@ -44,17 +44,17 @@ class RAGServiceManualTest {
         RAGService rag = new RAGServiceImpl(fakeSearch, groq, 5, 0.3);
 
         // 1. The answer is in the handbook: expect a cited answer.
-        RagAnswer known = rag.answer("How many vacation days do I get?", List.of(), 1L);
+        RagAnswer known = rag.answer("How many vacation days do I get?", List.of(), 1L, null);
         System.out.println("KNOWN:   " + known.answer());
         System.out.println("SOURCES: " + known.sources().stream().map(s -> s.number()).toList());
 
         // 2. The answer is NOT in the handbook: expect a short "could not find it" reply with no citations.
-        RagAnswer unknown = rag.answer("What is the CEO's favourite colour?", List.of(), 1L);
+        RagAnswer unknown = rag.answer("What is the CEO's favourite colour?", List.of(), 1L, null);
         System.out.println("UNKNOWN: " + unknown.answer());
         System.out.println("SOURCES: " + unknown.sources().stream().map(s -> s.number()).toList());
 
         // 3. Small talk: expect a natural reply, not a "could not find" sentence.
-        RagAnswer greeting = rag.answer("hello", List.of(), 1L);
+        RagAnswer greeting = rag.answer("hello", List.of(), 1L, null);
         System.out.println("GREETING: " + greeting.answer());
 
         assertFalse(known.sources().isEmpty(), "the known answer should cite at least one source");

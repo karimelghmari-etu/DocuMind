@@ -89,7 +89,7 @@ public class WorkspaceWebController {
             return "search";
         }
 
-        List<SearchResultDTO> results = searchService.search(q, SEARCH_LIMIT, userDetails.getId()).stream()
+        List<SearchResultDTO> results = searchService.search(q, userDetails.getId(), SEARCH_LIMIT).stream()
                 .filter(r -> r.score() >= minScore)
                 .toList();
         model.addAttribute("results", results);

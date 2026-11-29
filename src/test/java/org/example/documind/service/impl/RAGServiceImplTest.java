@@ -35,16 +35,18 @@ class RAGServiceImplTest {
     private final List<String> searchedQueries = new ArrayList<>();
     private final List<Integer> searchedLimits = new ArrayList<>();
     private final List<Long> searchedOwners = new ArrayList<>();
+    private final List<Long> searchedCollections = new ArrayList<>();
     private RAGServiceImpl rag;
 
     @BeforeEach
     void setUp() {
         llm = new FakeLLMService();
         searchResults = List.of();
-        SearchService fakeSearch = (query, limit, ownerId) -> {
+        SearchService fakeSearch = (query, ownerId, collectionId, limit) -> {
             searchedQueries.add(query);
             searchedLimits.add(limit);
             searchedOwners.add(ownerId);
+            searchedCollections.add(collectionId);
             return searchResults;
         };
         rag = new RAGServiceImpl(fakeSearch, llm, TOP_K, MIN_SCORE);
@@ -76,7 +78,7 @@ class RAGServiceImplTest {
         void searchesWithTheQuestionTopKAndOwner() {
             givenThreeResults();
 
-            rag.answer("How many vacation days?", List.of(), OWNER_ID);
+            rag.answer("How many vacation days?", List.of(), OWNER_ID, null);
 
             assertEquals(List.of("How many vacation days?"), searchedQueries);
             assertEquals(List.of(TOP_K), searchedLimits);
@@ -84,11 +86,30 @@ class RAGServiceImplTest {
         }
 
         @Test
+        void searchesAllDocumentsWhenThereIsNoCollection() {
+            givenThreeResults();
+
+            rag.answer("How many vacation days?", List.of(), OWNER_ID, null);
+
+            assertEquals(java.util.Collections.singletonList(null), searchedCollections);
+        }
+
+        @Test
+        void searchesOnlyTheConversationsCollection() {
+            givenThreeResults();
+
+            rag.answer("How many vacation days?", List.of(), OWNER_ID, 7L);
+
+            assertEquals(List.of(7L), searchedCollections);
+            assertEquals(List.of(OWNER_ID), searchedOwners, "the owner check still applies inside a collection");
+        }
+
+        @Test
         void noResultsStillCallsTheLlmWithNoSources() {
             searchResults = List.of();
             llm.willReply("Hello! How can I help with your documents?");
 
-            RagAnswer answer = rag.answer("hello", List.of(), OWNER_ID);
+            RagAnswer answer = rag.answer("hello", List.of(), OWNER_ID, null);
 
             assertEquals(1, llm.calls().size(), "greetings and small talk are answered by the LLM");
             assertTrue(lastPrompt().startsWith(NO_SOURCES));
@@ -101,7 +122,7 @@ class RAGServiceImplTest {
         void bestScoreBelowMinScoreSendsNoSources() {
             searchResults = List.of(result(1, "Handbook", "Unrelated text.", 0.29));
 
-            rag.answer("What is the CEO's favourite colour?", List.of(), OWNER_ID);
+            rag.answer("What is the CEO's favourite colour?", List.of(), OWNER_ID, null);
 
             assertTrue(lastPrompt().startsWith(NO_SOURCES));
             assertFalse(lastPrompt().contains("Unrelated text."), "weak chunks must not reach the LLM");
@@ -113,7 +134,7 @@ class RAGServiceImplTest {
             searchResults = List.of(result(1, "Handbook", "Unrelated text.", 0.29));
             llm.willReply("Something [1].");
 
-            RagAnswer answer = rag.answer("Question?", List.of(), OWNER_ID);
+            RagAnswer answer = rag.answer("Question?", List.of(), OWNER_ID, null);
 
             assertTrue(answer.sources().isEmpty(), "there is no source 1 to point to");
         }
@@ -122,7 +143,7 @@ class RAGServiceImplTest {
         void bestScoreExactlyAtMinScoreSendsTheSources() {
             searchResults = List.of(result(1, "Handbook", "Borderline text.", MIN_SCORE));
 
-            rag.answer("Borderline question?", List.of(), OWNER_ID);
+            rag.answer("Borderline question?", List.of(), OWNER_ID, null);
 
             assertTrue(lastPrompt().contains("[1] (Handbook)\nBorderline text."));
         }
@@ -137,7 +158,7 @@ class RAGServiceImplTest {
         void sendsTheSystemPromptWithTheRules() {
             givenThreeResults();
 
-            rag.answer("Question?", List.of(), OWNER_ID);
+            rag.answer("Question?", List.of(), OWNER_ID, null);
 
             String systemPrompt = llm.lastCall().systemPrompt();
             assertTrue(systemPrompt.contains("[1]"), "the prompt explains the citation format");
@@ -150,7 +171,7 @@ class RAGServiceImplTest {
         void numbersEverySourceWithItsTitleAndContent() {
             givenThreeResults();
 
-            rag.answer("Question?", List.of(), OWNER_ID);
+            rag.answer("Question?", List.of(), OWNER_ID, null);
 
             String prompt = lastPrompt();
             assertTrue(prompt.contains("[1] (Handbook)\nEmployees receive 25 days of paid vacation."));
@@ -163,7 +184,7 @@ class RAGServiceImplTest {
         void questionComesAfterTheSources() {
             givenThreeResults();
 
-            rag.answer("How many vacation days?", List.of(), OWNER_ID);
+            rag.answer("How many vacation days?", List.of(), OWNER_ID, null);
 
             String prompt = lastPrompt();
             assertTrue(prompt.startsWith("Sources:"));
@@ -177,7 +198,7 @@ class RAGServiceImplTest {
                     new ChatTurn(MessageRole.USER, "First question"),
                     new ChatTurn(MessageRole.ASSISTANT, "First answer [1]."));
 
-            rag.answer("Follow-up?", history, OWNER_ID);
+            rag.answer("Follow-up?", history, OWNER_ID, null);
 
             List<ChatTurn> sent = llm.lastCall().conversation();
             assertEquals(3, sent.size());
@@ -194,7 +215,7 @@ class RAGServiceImplTest {
                     new ChatTurn(MessageRole.USER, "First question"),
                     new ChatTurn(MessageRole.ASSISTANT, "First answer."));
 
-            rag.answer("Follow-up?", history, OWNER_ID);
+            rag.answer("Follow-up?", history, OWNER_ID, null);
 
             List<ChatTurn> sent = llm.lastCall().conversation();
             assertFalse(sent.get(0).content().contains("Sources:"));
@@ -206,7 +227,7 @@ class RAGServiceImplTest {
             givenThreeResults();
             List<ChatTurn> history = new ArrayList<>(List.of(new ChatTurn(MessageRole.USER, "First question")));
 
-            rag.answer("Follow-up?", history, OWNER_ID);
+            rag.answer("Follow-up?", history, OWNER_ID, null);
 
             assertEquals(1, history.size());
         }
@@ -215,7 +236,7 @@ class RAGServiceImplTest {
         void worksWithAnImmutableEmptyHistory() {
             givenThreeResults();
 
-            assertDoesNotThrow(() -> rag.answer("Question?", List.of(), OWNER_ID));
+            assertDoesNotThrow(() -> rag.answer("Question?", List.of(), OWNER_ID, null));
         }
     }
 
@@ -229,7 +250,7 @@ class RAGServiceImplTest {
             givenThreeResults();
             llm.willReply("You get 25 days of paid vacation [1].");
 
-            RagAnswer answer = rag.answer("Question?", List.of(), OWNER_ID);
+            RagAnswer answer = rag.answer("Question?", List.of(), OWNER_ID, null);
 
             assertEquals("You get 25 days of paid vacation [1].", answer.answer());
         }
@@ -239,7 +260,7 @@ class RAGServiceImplTest {
             givenThreeResults();
             llm.willReply("Vacation is 25 days [1] and the hotel limit is 180 euros [3].");
 
-            RagAnswer answer = rag.answer("Question?", List.of(), OWNER_ID);
+            RagAnswer answer = rag.answer("Question?", List.of(), OWNER_ID, null);
 
             assertEquals(List.of(1, 3), answer.sources().stream().map(CitedSource::number).toList());
         }
@@ -249,7 +270,7 @@ class RAGServiceImplTest {
             givenThreeResults();
             llm.willReply("See [2].");
 
-            CitedSource cited = rag.answer("Question?", List.of(), OWNER_ID).sources().get(0);
+            CitedSource cited = rag.answer("Question?", List.of(), OWNER_ID, null).sources().get(0);
 
             assertEquals(2, cited.number());
             assertEquals(2L, cited.source().chunkId());
@@ -261,7 +282,7 @@ class RAGServiceImplTest {
             givenThreeResults();
             llm.willReply("I could not find this in your documents.");
 
-            RagAnswer answer = rag.answer("Question?", List.of(), OWNER_ID);
+            RagAnswer answer = rag.answer("Question?", List.of(), OWNER_ID, null);
 
             assertEquals("I could not find this in your documents.", answer.answer());
             assertTrue(answer.sources().isEmpty());
@@ -272,7 +293,7 @@ class RAGServiceImplTest {
             givenThreeResults();
             llm.willReply("True [1], made up [7].");
 
-            RagAnswer answer = rag.answer("Question?", List.of(), OWNER_ID);
+            RagAnswer answer = rag.answer("Question?", List.of(), OWNER_ID, null);
 
             assertEquals(List.of(1), answer.sources().stream().map(CitedSource::number).toList());
         }
@@ -282,7 +303,7 @@ class RAGServiceImplTest {
             givenThreeResults();
             llm.willFail(new LLMException("Groq rate limit reached"));
 
-            assertThrows(LLMException.class, () -> rag.answer("Question?", List.of(), OWNER_ID));
+            assertThrows(LLMException.class, () -> rag.answer("Question?", List.of(), OWNER_ID, null));
         }
     }
 

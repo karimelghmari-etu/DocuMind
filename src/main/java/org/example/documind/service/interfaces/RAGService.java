@@ -6,5 +6,5 @@ import org.example.documind.service.llm.ChatTurn;
 import java.util.List;
 
 public interface RAGService {
-    RagAnswer answer(String question, List<ChatTurn> history, Long ownerId);
+    RagAnswer answer(String question, List<ChatTurn> history, Long ownerId, Long collectionId);
 }

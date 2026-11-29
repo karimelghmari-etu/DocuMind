@@ -2633,3 +2633,153 @@ mark.hit {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* =========================================================
+   CHAT SCOPE: what a chat searches (all documents or one collection)
+   ========================================================= */
+
+.chat-scope-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    min-height: 48px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line);
+}
+
+.scope-picker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.scope-picker select {
+    min-height: 32px;
+    max-width: 280px;
+    padding: 0 30px 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-s);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.scope-picker select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
+
+/* An existing chat: the scope is fixed, so a label instead of a picker. */
+.chat-scope {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: 12.5px;
+}
+
+.chat-scope::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    background: var(--muted);
+}
+
+.chat-scope:has(a) {
+    background: var(--accent-soft);
+}
+
+.chat-scope:has(a)::before {
+    background: var(--accent);
+}
+
+.chat-scope a {
+    color: var(--accent-text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.chat-scope a:hover {
+    text-decoration: underline;
+}
+
+/* Conversation list: the collection under the title. */
+.conversation-title {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.conversation-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.conversation-scope {
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.conversation-scope::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 5px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--accent) 55%, transparent);
+    vertical-align: 1px;
+}
+
+/* Collection page and History. */
+.heading-actions {
+    margin-top: 18px;
+}
+
+.scope-tag {
+    display: inline-block;
+    margin-top: 5px;
+    font-size: 11.5px;
+}
+
+@media (max-width: 640px) {
+    .scope-picker {
+        width: 100%;
+    }
+
+    .scope-picker select {
+        flex: 1;
+        max-width: none;
+    }
+}
+
+/* Short windows: only the middle of the chat panel scrolls, so the scope bar and the
+   question box always stay visible ("safe center" keeps the top reachable when it overflows). */
+.chat-empty-state {
+    min-height: 0;
+    overflow-y: auto;
+    justify-content: safe center;
+}
+
+.chat-scope-bar,
+.chat-input-area,
+.chat-disclaimer {
+    flex: none;
+}

@@ -26,6 +26,6 @@ public class SearchController {
             @RequestParam @NotBlank String q,
             @RequestParam(defaultValue = "5") @Min(1) @Max(20) int limit) {
         Long ownerId = userService.getCurrentUserId();
-        return searchService.search(q, limit, ownerId);
+        return searchService.search(q, ownerId, limit);
     }
 }

@@ -45,8 +45,8 @@ public class RAGServiceImpl implements RAGService {
         this.minScore = minScore;
     }
     @Override
-    public RagAnswer answer(String question, List<ChatTurn> history, Long ownerId) {
-        List<SearchResultDTO> results = searchService.search(question, topK, ownerId);
+    public RagAnswer answer(String question, List<ChatTurn> history, Long ownerId, Long collectionId) {
+        List<SearchResultDTO> results = searchService.search(question, ownerId, collectionId, topK);
 
         List<SearchResultDTO> relevant;
         if (results.isEmpty() || results.get(0).score() < minScore) {

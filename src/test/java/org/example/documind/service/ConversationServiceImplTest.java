@@ -1,5 +1,7 @@
 package org.example.documind.service;
 
+import org.example.documind.web.exception.CollectionNotFoundException;
+import org.example.documind.domain.entity.Collection;
 import org.example.documind.TestcontainersConfiguration;
 import org.example.documind.dao.*;
 import org.example.documind.domain.entity.Document;
@@ -54,6 +56,7 @@ class ConversationServiceImplTest {
     @Autowired private DocumentRepository documentRepository;
     @Autowired private DocumentChunkRepository chunkRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private CollectionRepository collectionRepository;
 
     @Value("${app.chat.history-size}")
     private int historySize;
@@ -73,6 +76,7 @@ class ConversationServiceImplTest {
     @AfterEach
     void cleanUp() {
         conversationRepository.deleteAll();   // cascades to messages and source references
+        collectionRepository.deleteAll();     // before documents: collection_documents points to them
         chunkRepository.deleteAll();
         documentRepository.deleteAll();
         userRepository.deleteAll(List.of(alice, bob));
@@ -115,6 +119,24 @@ class ConversationServiceImplTest {
         return document;
     }
 
+    private static final String TRAVEL =
+            "Hotel nights abroad are reimbursed up to 180 euros, with the original receipt.";
+
+    private Collection collectionWith(User owner, String name, Document... documents) {
+        Collection collection = Collection.builder().name(name).owner(owner).build();
+        collection.getDocuments().addAll(List.of(documents));
+        return collectionRepository.save(collection);
+    }
+
+    private ConversationDTO newConversationIn(User user, Collection collection) {
+        return conversationService.createConversation(new ConversationRequestDTO(null, collection.getId()), user.getId());
+    }
+
+    private String lastPromptSentToTheLlm() {
+        List<ChatTurn> turns = llm.lastCall().conversation();
+        return turns.get(turns.size() - 1).content();
+    }
+
     private Long newConversation(User user) {
         return conversationService.createConversation(null, user.getId()).id();
     }
@@ -136,7 +158,7 @@ class ConversationServiceImplTest {
 
     @Test
     void createWithBlankTitleUsesTheDefaultTitle() {
-        ConversationDTO dto = conversationService.createConversation(new ConversationRequestDTO("   "), alice.getId());
+        ConversationDTO dto = conversationService.createConversation(new ConversationRequestDTO("   ", null), alice.getId());
 
         assertEquals("New conversation", dto.title());
     }
@@ -144,7 +166,7 @@ class ConversationServiceImplTest {
     @Test
     void createTrimsTheGivenTitle() {
         ConversationDTO dto = conversationService.createConversation(
-                new ConversationRequestDTO("  Vacation questions  "), alice.getId());
+                new ConversationRequestDTO("  Vacation questions  ", null), alice.getId());
 
         assertEquals("Vacation questions", dto.title());
     }
@@ -386,7 +408,7 @@ class ConversationServiceImplTest {
 
     @Test
     void aTitleChosenByTheUserIsKept() {
-        Long id = conversationService.createConversation(new ConversationRequestDTO("My HR questions"), alice.getId()).id();
+        Long id = conversationService.createConversation(new ConversationRequestDTO("My HR questions", null), alice.getId()).id();
 
         conversationService.sendMessage(id, "How many vacation days do I get?", alice.getId());
 
@@ -430,5 +452,85 @@ class ConversationServiceImplTest {
         assertEquals(2, conversation.messages().size());
         assertEquals("You get 25 days [1].", conversation.messages().get(1).content(), "the answer text is kept");
         assertTrue(conversation.messages().get(1).sources().isEmpty(), "but its citations are gone");
+    }
+
+    // ---------------------------------------------------------------- one collection
+
+    @Test
+    void conversationCanBeLimitedToOneOfMyCollections() {
+        Collection hr = collectionWith(alice, "HR", handbook);
+
+        ConversationDTO dto = newConversationIn(alice, hr);
+
+        assertEquals(hr.getId(), dto.collectionId());
+        assertEquals("HR", dto.collectionName());
+        assertEquals(hr.getId(), conversationService.getConversations(alice.getId()).get(0).collectionId());
+    }
+
+    @Test
+    void conversationWithoutCollectionSearchesEverything() {
+        ConversationDTO dto = conversationService.createConversation(null, alice.getId());
+
+        assertNull(dto.collectionId());
+        assertNull(dto.collectionName());
+    }
+
+    @Test
+    void cannotUseSomeoneElsesCollection() {
+        Collection alicesHr = collectionWith(alice, "HR", handbook);
+
+        assertThrows(CollectionNotFoundException.class, () -> newConversationIn(bob, alicesHr));
+        assertTrue(conversationRepository.findAll().isEmpty(), "no conversation is created");
+    }
+
+    @Test
+    void questionsOnlySeeTheCollectionsDocuments() {
+        Document travel = createDocument(alice, "Travel policy", TRAVEL);
+        Collection travelOnly = collectionWith(alice, "Travel", travel);
+        Long id = newConversationIn(alice, travelOnly).id();
+
+        conversationService.sendMessage(id, "How many vacation days do I get?", alice.getId());
+
+        String prompt = lastPromptSentToTheLlm();
+        assertFalse(prompt.contains(VACATION), "the handbook is not in this collection, so it must not reach the LLM");
+        assertFalse(prompt.contains(CARRY_OVER));
+    }
+
+    @Test
+    void followUpQuestionsKeepTheSameCollection() {
+        Document travel = createDocument(alice, "Travel policy", TRAVEL);
+        Long id = newConversationIn(alice, collectionWith(alice, "Travel", travel)).id();
+
+        conversationService.sendMessage(id, "What is reimbursed for hotels?", alice.getId());
+        conversationService.sendMessage(id, "And how many vacation days do I get?", alice.getId());
+
+        assertFalse(lastPromptSentToTheLlm().contains(VACATION), "the second question is still limited to the collection");
+    }
+
+    @Test
+    void citationsInsideACollectionPointToItsDocuments() {
+        Document travel = createDocument(alice, "Travel policy", TRAVEL);
+        Long id = newConversationIn(alice, collectionWith(alice, "Travel", travel)).id();
+        llm.willReply("Up to 180 euros per night [1].");
+
+        MessageDTO answer = conversationService.sendMessage(id, "How much is reimbursed for a hotel night?", alice.getId());
+
+        assertEquals(1, answer.sources().size());
+        assertEquals("Travel policy", answer.sources().get(0).documentTitle());
+    }
+
+    @Test
+    void deletingTheCollectionMakesTheConversationSearchEverything() {
+        Collection hr = collectionWith(alice, "HR", handbook);
+        Long id = newConversationIn(alice, hr).id();
+
+        collectionRepository.delete(hr);
+
+        ConversationDTO after = conversationService.getConversations(alice.getId()).get(0);
+        assertEquals(id, after.id(), "the conversation is kept");
+        assertNull(after.collectionId(), "ON DELETE SET NULL: back to all documents");
+
+        conversationService.sendMessage(id, "How many vacation days do I get?", alice.getId());
+        assertTrue(lastPromptSentToTheLlm().contains(VACATION), "the handbook is searchable again");
     }
 }

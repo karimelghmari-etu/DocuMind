@@ -66,6 +66,23 @@
                 <!-- Chat area -->
                 <section class="chat-panel">
 
+                    <!-- What this chat searches. A new chat picks a scope; an existing chat shows its scope,
+                         which can't change (it is saved on the conversation). Filled by assistant.js. -->
+                    <div class="chat-scope-bar">
+                        <label class="scope-picker" id="scopePicker">
+                            <span>Search in</span>
+                            <select id="scopeSelect">
+                                <option value="">All my documents</option>
+                                <option th:each="collection : ${sidebarCollections}"
+                                        th:value="${collection.id}"
+                                        th:text="${collection.name} + ' (' + ${collection.documentCount} + ')'">Collection (2)</option>
+                            </select>
+                        </label>
+                        <p id="chatScope" class="chat-scope" hidden></p>
+                        <a class="link-button" th:href="@{/collections}"
+                           th:if="${#lists.isEmpty(sidebarCollections)}">Create a collection</a>
+                    </div>
+
                     <!-- Empty state -->
                     <div id="chatEmptyState" class="chat-empty-state">
 

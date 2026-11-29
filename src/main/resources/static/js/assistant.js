@@ -18,6 +18,40 @@ document.addEventListener("DOMContentLoaded", () => {
     let currentConversationId = null;
     let isSending = false;
 
+    // Scope: what a chat searches. Chosen for a new chat, fixed once the conversation exists.
+    const scopePicker = document.getElementById("scopePicker");
+    const scopeSelect = document.getElementById("scopeSelect");
+    const chatScope = document.getElementById("chatScope");
+    const conversationsById = new Map();
+
+    function selectedCollectionId() {
+        return scopeSelect && scopeSelect.value ? Number(scopeSelect.value) : null;
+    }
+
+    // New chat: the picker is shown and decides the scope of the conversation created by the first question.
+    function showNewChatScope() {
+        if (scopePicker) scopePicker.hidden = false;
+        if (chatScope) chatScope.hidden = true;
+    }
+
+    // Existing chat: a fixed label. textContent, never innerHTML: collection names are typed by users.
+    function showConversationScope(conversation) {
+        if (scopePicker) scopePicker.hidden = true;
+        if (!chatScope) return;
+
+        chatScope.hidden = false;
+        chatScope.textContent = "";
+        if (conversation && conversation.collectionName) {
+            chatScope.append("Searching only in ");
+            const link = document.createElement("a");
+            link.href = `/collections/${encodeURIComponent(conversation.collectionId)}`;
+            link.textContent = conversation.collectionName;
+            chatScope.append(link);
+        } else {
+            chatScope.append("Searching all your documents");
+        }
+    }
+
     // Centralized HTTP requests
     async function apiRequest(url, options = {}) {
         const headers = {
@@ -62,6 +96,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             conversationsList.innerHTML = "";
             conversationCount.textContent = conversations.length;
+            conversationsById.clear();
+            conversations.forEach(c => conversationsById.set(c.id, c));
 
             if (conversations.length === 0) {
                 conversationsList.innerHTML = `
@@ -83,7 +119,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 const title = document.createElement("button");
                 title.type = "button";
                 title.className = "conversation-title";
-                title.textContent = conversation.title;
+
+                const name = document.createElement("span");
+                name.className = "conversation-name";
+                name.textContent = conversation.title;
+                title.append(name);
+
+                if (conversation.collectionName) {
+                    const scope = document.createElement("span");
+                    scope.className = "conversation-scope";
+                    scope.textContent = conversation.collectionName;
+                    title.append(scope);
+                }
 
                 title.addEventListener("click", () => {
                     selectConversation(conversation.id);
@@ -113,27 +160,18 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // Create a new conversation
-    async function createConversation() {
-        try {
-            newConversationBtn.disabled = true;
-
-            const conversation = await apiRequest("/assistant/conversations", {
-                method: "POST",
-                body: JSON.stringify({})
-            });
-
-            currentConversationId = conversation.id;
-
-            await loadConversations();
-            await selectConversation(conversation.id);
-
-        } catch (error) {
-            console.error("Creating conversation failed:", error);
-            alert("Unable to create a conversation.");
-        } finally {
-            newConversationBtn.disabled = false;
-        }
+    // "New conversation": a blank chat with the scope picker. Nothing is saved yet:
+    // the conversation is created with the chosen scope when the first question is sent,
+    // so opening a new chat and leaving does not leave an empty conversation behind.
+    function startNewChat() {
+        currentConversationId = null;
+        removeChatError();
+        messagesContainer.innerHTML = "";
+        messagesContainer.style.display = "none";
+        chatEmptyState.style.display = "flex";
+        showNewChatScope();
+        loadConversations();
+        messageInput.focus();
     }
 
     // Select and load a conversation
@@ -151,6 +189,7 @@ document.addEventListener("DOMContentLoaded", () => {
             displayMessages(conversation.messages || []);
 
             await loadConversations();
+            showConversationScope(conversationsById.get(conversationId));
 
         } catch (error) {
             console.error("Loading conversation failed:", error);
@@ -265,7 +304,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!currentConversationId) {
                 const conversation = await apiRequest("/assistant/conversations", {
                     method: "POST",
-                    body: JSON.stringify({})
+                    body: JSON.stringify({ collectionId: selectedCollectionId() })
                 });
                 currentConversationId = conversation.id;
                 messagesContainer.innerHTML = "";
@@ -349,6 +388,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 messagesContainer.innerHTML = "";
                 messagesContainer.style.display = "none";
                 chatEmptyState.style.display = "flex";
+                showNewChatScope();
             }
 
             await loadConversations();
@@ -375,7 +415,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Event listeners
-    newConversationBtn.addEventListener("click", createConversation);
+    newConversationBtn.addEventListener("click", startNewChat);
     chatForm.addEventListener("submit", sendMessage);
 
     // Enter sends, Shift+Enter adds a new line
@@ -393,6 +433,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const params = new URLSearchParams(window.location.search);
     const conversationParam = Number(params.get("conversation"));
     const askParam = params.get("ask");
+    const collectionParam = params.get("collection");
+
+    showNewChatScope();
+    if (collectionParam && scopeSelect &&
+            [...scopeSelect.options].some(option => option.value === collectionParam)) {
+        scopeSelect.value = collectionParam;
+        messageInput.placeholder = `Ask something about ${scopeSelect.selectedOptions[0].textContent.replace(/ \(\d+\)$/, "")}...`;
+        messageInput.focus();
+    }
 
     if (askParam) {
         messageInput.value = askParam.slice(0, 2000);

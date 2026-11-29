@@ -70,6 +70,10 @@
                                    th:href="@{/assistant(conversation=${conversation.id})}">
                                     <span class="document-title" th:text="${conversation.title}">Conversation title</span>
                                 </a>
+                                <a class="tag scope-tag"
+                                   th:if="${conversation.collectionId != null}"
+                                   th:href="@{/collections/{id}(id=${conversation.collectionId})}"
+                                   th:text="${conversation.collectionName}">Collection</a>
                             </td>
                             <td class="document-date"
                                 th:text="${conversation.createdAt != null ? #temporals.format(conversation.createdAt, 'dd/MM/yyyy HH:mm') : '-'}">

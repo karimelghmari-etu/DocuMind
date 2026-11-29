@@ -109,9 +109,13 @@
                                 01/01/2026
                             </span>
 
+                            <a class="link-button push-right"
+                               th:if="${collection.documentCount > 0}"
+                               th:href="@{/assistant(collection=${collection.id})}">Ask</a>
                             <form th:action="@{/collections/{id}/delete(id=${collection.id})}"
                                   method="post"
-                                  class="inline-form push-right"
+                                  class="inline-form"
+                                  th:classappend="${collection.documentCount > 0} ? '' : ' push-right'"
                                   onsubmit="return confirm('Delete this collection? Its documents are kept.');">
                                 <button type="submit" class="link-button danger">Delete</button>
                             </form>

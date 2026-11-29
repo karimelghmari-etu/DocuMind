@@ -5,5 +5,8 @@ import org.example.documind.dto.search.SearchResultDTO;
 import java.util.List;
 
 public interface SearchService {
-    List<SearchResultDTO> search(String query, int limit, Long ownerId);
+    default List<SearchResultDTO> search(String query, Long ownerId, int limit) {
+        return search(query, ownerId, null, limit);
+    }
+    List<SearchResultDTO> search(String query, Long ownerId, Long collectionId, int limit);
 }

@@ -28,10 +28,15 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, Lo
         FROM document_chunks c
         JOIN documents d ON d.id = c.document_id
         WHERE d.owner_id = :ownerId AND d.status = 'INDEXED'
+                AND (CAST(:collectionId AS bigint) IS NULL
+                       OR c.document_id IN (SELECT cd.document_id
+                                            FROM collection_documents cd
+                                            WHERE cd.collection_id = :collectionId))
         ORDER BY c.embedding <=> CAST(:query AS vector)
         LIMIT :limit
         """, nativeQuery = true)
     List<ChunkSearchRow> findNearest(@Param("query") String query,
                                      @Param("ownerId") Long ownerId,
+                                     @Param("collectionId") Long collectionId,
                                      @Param("limit") int limit);
 }

@@ -19,10 +19,10 @@ public class SearchServiceImpl implements SearchService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SearchResultDTO> search(String query, int limit, Long ownerId) {
+    public List<SearchResultDTO> search(String query, Long ownerId, Long collectionId, int limit) {
         float[] queryVector = embeddingService.embed(query);
 
-        return documentChunkRepository.findNearest(toVectorLiteral(queryVector), ownerId, limit).stream().map(row -> new SearchResultDTO(
+        return documentChunkRepository.findNearest(toVectorLiteral(queryVector), ownerId, collectionId, limit).stream().map(row -> new SearchResultDTO(
                 row.getChunkId(),
                 row.getDocumentId(),
                 row.getDocumentTitle(),
