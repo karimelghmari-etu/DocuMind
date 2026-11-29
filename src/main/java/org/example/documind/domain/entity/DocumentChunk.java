@@ -2,9 +2,11 @@ package org.example.documind.domain.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.example.documind.domain.converter.FloatArrayConverter;
+import org.hibernate.annotations.Array;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "document_chunks")
@@ -30,7 +32,8 @@ public class DocumentChunk {
     @Column(nullable = false)
     private Integer chunkIndex;
 
-    @Convert(converter = FloatArrayConverter.class)
-    @Column(columnDefinition = "TEXT", nullable = false)
+    @JdbcTypeCode(SqlTypes.VECTOR)
+    @Array(length = 384)
+    @Column(nullable = false)
     private float[] embedding;
 }

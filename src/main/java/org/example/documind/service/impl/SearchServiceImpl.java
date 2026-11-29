@@ -2,17 +2,14 @@ package org.example.documind.service.impl;
 
 import lombok.AllArgsConstructor;
 import org.example.documind.dao.DocumentChunkRepository;
-import org.example.documind.domain.entity.DocumentChunk;
-import org.example.documind.domain.enums.DocumentStatus;
 import org.example.documind.dto.search.SearchResultDTO;
 import org.example.documind.service.interfaces.EmbeddingService;
 import org.example.documind.service.interfaces.SearchService;
-import org.example.documind.service.util.VectorMath;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
 import java.util.List;
+import java.util.StringJoiner;
 
 @Service
 @AllArgsConstructor
@@ -25,15 +22,20 @@ public class SearchServiceImpl implements SearchService {
     public List<SearchResultDTO> search(String query, int limit, Long ownerId) {
         float[] queryVector = embeddingService.embed(query);
 
-        List<DocumentChunk> chunks = documentChunkRepository.findSearchableChunks(ownerId, DocumentStatus.INDEXED);
+        return documentChunkRepository.findNearest(toVectorLiteral(queryVector), ownerId, limit).stream().map(row -> new SearchResultDTO(
+                row.getChunkId(),
+                row.getDocumentId(),
+                row.getDocumentTitle(),
+                row.getChunkIndex(),
+                row.getContent(),
+                row.getScore())).toList();
+    }
 
-        return chunks.stream().map(chunk -> new SearchResultDTO(
-                chunk.getId(),
-                chunk.getDocument().getId(),
-                chunk.getDocument().getTitle(),
-                chunk.getChunkIndex(),
-                chunk.getContent(), VectorMath.cosineSimilarity(queryVector, chunk.getEmbedding())))
-                .sorted(Comparator.comparingDouble(SearchResultDTO::score).reversed())
-                .limit(limit).toList();
+    private static String toVectorLiteral(float[] vector) {
+        StringJoiner joiner = new StringJoiner(",", "[", "]");
+        for (float value : vector) {
+            joiner.add(Float.toString(value));
+        }
+        return joiner.toString();
     }
 }

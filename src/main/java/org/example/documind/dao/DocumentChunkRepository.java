@@ -18,8 +18,20 @@ public interface DocumentChunkRepository extends JpaRepository<DocumentChunk, Lo
 
     long countByDocumentId(Long documentId);
 
-    @Query("select c from DocumentChunk c join fetch c.document d " +
-            "where d.owner.id = :ownerId and d.status = :status")
-    List<DocumentChunk> findSearchableChunks(@Param("ownerId") Long ownerId,
-                                             @Param("status") DocumentStatus status);
+    @Query(value = """
+        SELECT c.id          AS "chunkId",
+               d.id          AS "documentId",
+               d.title       AS "documentTitle",
+               c.chunk_index AS "chunkIndex",
+               c.content     AS "content",
+               1 - (c.embedding <=> CAST(:query AS vector)) AS "score"
+        FROM document_chunks c
+        JOIN documents d ON d.id = c.document_id
+        WHERE d.owner_id = :ownerId AND d.status = 'INDEXED'
+        ORDER BY c.embedding <=> CAST(:query AS vector)
+        LIMIT :limit
+        """, nativeQuery = true)
+    List<ChunkSearchRow> findNearest(@Param("query") String query,
+                                     @Param("ownerId") Long ownerId,
+                                     @Param("limit") int limit);
 }
