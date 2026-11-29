@@ -1,5 +1,6 @@
 package org.example.documind.web;
 
+import org.example.documind.TestcontainersConfiguration;
 import org.example.documind.dao.DocumentChunkRepository;
 import org.example.documind.dao.DocumentRepository;
 import org.example.documind.dao.ProcessingJobRepository;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -38,6 +40,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
 class DocumentsWebControllerTest {
 
     @Autowired private MockMvc mvc;

@@ -1,5 +1,6 @@
 package org.example.documind.service;
 
+import org.example.documind.TestcontainersConfiguration;
 import org.example.documind.dao.*;
 import org.example.documind.domain.entity.Document;
 import org.example.documind.domain.entity.DocumentChunk;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * and the tests must see exactly what was committed. Everything is cleaned up in @AfterEach.
  */
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 class ConversationServiceImplTest {
 
     private static final String NO_SOURCES = "Sources:\nnone";

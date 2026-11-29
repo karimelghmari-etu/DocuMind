@@ -1,5 +1,6 @@
 package org.example.documind.service;
 
+import org.example.documind.TestcontainersConfiguration;
 import org.example.documind.dao.DocumentChunkRepository;
 import org.example.documind.dao.DocumentRepository;
 import org.example.documind.dao.UserRepository;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * everything is cleaned up in @AfterEach.
  */
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 class SearchServiceImplTest {
 
     @Autowired private SearchService searchService;

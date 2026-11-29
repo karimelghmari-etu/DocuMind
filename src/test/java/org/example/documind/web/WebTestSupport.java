@@ -1,5 +1,6 @@
 package org.example.documind.web;
 
+import org.example.documind.TestcontainersConfiguration;
 import org.example.documind.dao.CollectionRepository;
 import org.example.documind.dao.ConversationRepository;
 import org.example.documind.dao.DocumentChunkRepository;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -32,6 +34,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(TestcontainersConfiguration.class)
 abstract class WebTestSupport {
 
     static final String PASSWORD = "correct-horse-1";

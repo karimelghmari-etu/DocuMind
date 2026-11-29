@@ -1,14 +1,18 @@
 package org.example.documind.dao;
 
+import org.example.documind.TestcontainersConfiguration;
 import org.example.documind.domain.entity.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
+
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
+@Import(TestcontainersConfiguration.class)
 class UserRepositoryTest {
 
     @Autowired

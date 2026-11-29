@@ -1,5 +1,6 @@
 package org.example.documind.service;
 
+import org.example.documind.TestcontainersConfiguration;
 import org.example.documind.dao.DocumentChunkRepository;
 import org.example.documind.dao.DocumentRepository;
 import org.example.documind.dao.ProcessingJobRepository;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -38,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * so the test cleans up after itself in @AfterEach instead.
  */
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 class DocumentProcessingServiceImplTest {
 
     @Autowired private DocumentProcessingService processingService;

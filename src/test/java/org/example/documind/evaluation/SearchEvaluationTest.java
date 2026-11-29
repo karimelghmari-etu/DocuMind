@@ -1,5 +1,6 @@
 package org.example.documind.evaluation;
 
+import org.example.documind.TestcontainersConfiguration;
 import org.example.documind.service.impl.ChunkingServiceImpl;
 import org.example.documind.service.impl.EmbeddingServiceImpl;
 import org.example.documind.service.interfaces.ChunkingService;
@@ -8,6 +9,7 @@ import org.example.documind.service.util.VectorMath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -19,6 +21,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 class SearchEvaluationTest {
     private static final Path EVAL_DIR = Path.of("src/test/resources/eval");
     private static final EmbeddingService embeddingService = new EmbeddingServiceImpl();
