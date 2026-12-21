@@ -25,6 +25,36 @@ Projet de fin de module — Java Enterprise Edition (JEE), ENSAM Casablanca.
 - **Dashboard:** counts, recent documents, recent conversations and suggested questions.
 - **Interface:** Thymeleaf pages, light and dark theme, responsive layout, custom error pages (404, 403, 413, 500).
 
+## Screenshots
+
+**Dashboard**: suggested questions, recent documents and activity.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+**Assistant**: the answer cites its sources with numbered references.
+
+![Assistant](docs/screenshots/assistant.png)
+
+**Document**: the PDF viewer, questions about this document, and its indexed passages.
+
+![Document](docs/screenshots/document.png)
+
+**Semantic search**: passages found by meaning, with a similarity score.
+
+![Search](docs/screenshots/search.png)
+
+| Sign in | Create an account |
+|---|---|
+| ![Sign in](docs/screenshots/login.png) | ![Register](docs/screenshots/register.png) |
+| **Documents** | **Collections** |
+| ![Documents](docs/screenshots/documents.png) | ![Collections](docs/screenshots/collections.png) |
+| **One collection** | **History** |
+| ![Collection](docs/screenshots/collection.png) | ![History](docs/screenshots/history.png) |
+| **Settings** | **Error page (404)** |
+| ![Settings](docs/screenshots/settings.png) | ![404](docs/screenshots/error-404.png) |
+| **Dark theme** | |
+| ![Dark theme](docs/screenshots/dashboard-dark.png) | |
+
 ## Technologies
 
 | Layer | Technology |

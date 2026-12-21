@@ -25,10 +25,6 @@ public interface DocumentService {
     List<DocumentDTO> getRecentDocuments(Long ownerId);
     Page<DocumentDTO> getDocumentsPage(Long ownerId, Pageable pageable);
     long countDocumentsByStatus(Long ownerId, DocumentStatus status);
-
-    /** The document page: details, collections and indexed passages. */
     DocumentDetailDTO getDocumentDetail(Long documentId, Long ownerId);
-
-    /** The uploaded file itself, for viewing, printing or downloading. */
     StoredFile getDocumentFile(Long documentId, Long ownerId);
 }
